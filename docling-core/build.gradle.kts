@@ -86,3 +86,20 @@ dependencies {
   testImplementation(libs.jackson.databind)
   testImplementation(libs.jackson2.databind)
 }
+
+// #765 research prototype: TableCell and BaseMeta generated from the pinned docling-core's DoclingDocument schema into the test-only package
+// ai.docling.core.codegen, where CodegenPrototypeTests compares them with the hand-written classes.
+tasks.register<ai.docling.gradle.python.RunPythonGenerator>("generateModelPrototype") {
+  description = "Runs generate_model_prototype.py with the pinned docling-core to generate TableCell and BaseMeta from the DoclingDocument schema."
+  scriptName = "codegen/generate_model_prototype.py"
+  packages.put("docling-core", pinnedDoclingCoreVersion)
+  outputPath = "ai/docling/core/codegen"
+  outputDirectory = layout.buildDirectory.dir("generated/sources/modelPrototype/java/test")
+  sourceSet = "test"
+  outputKind = ai.docling.gradle.generate.OutputKind.JAVA
+  val lombokConfig = layout.projectDirectory.file("src/lombok.config")
+  inputFiles.from(lombokConfig)
+
+  // Relative to the working directory of the runner (temporaryDir), so identical checkouts share one build cache key.
+  arguments.addAll("--lombok-config", lombokConfig.asFile.relativeTo(temporaryDir).invariantSeparatorsPath)
+}
